@@ -6,6 +6,7 @@ from typing import Any
 
 from .context import Context
 from .contract import Column
+from .parameters import Parameter
 
 
 @dataclass
@@ -58,3 +59,5 @@ class ModuleInfo:
     requires: list[str] = field(default_factory=list)
     platform: str = "generic"
     source: SourceInfo | None = None
+    # PROTOTYPE (see parameters.py): values the analyst supplies per run.
+    parameters: list[Parameter] = field(default_factory=list)

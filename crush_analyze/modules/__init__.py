@@ -86,6 +86,7 @@ def list_modules() -> list[dict[str, object]]:
             "module_version": module.module_version,
             "requires": module.requires,
             "paths": module.paths,
+            "parameters": [parameter.to_dict() for parameter in module.parameters],
         }
         for module in _MODULES.values()
     ]
