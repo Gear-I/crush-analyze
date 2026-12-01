@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import copy
 import json
+import sys
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -113,12 +115,11 @@ def test_runner_records_window(tmp_path: Path, fake_corrobora: dict[str, Any]) -
 def test_unsupported_format_version_is_an_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    def old_format(argv: list[str]) -> int:
-        print(json.dumps({"format_version": 99}))
-        return 0
+    def other_format(case: Any, window: Any) -> dict[str, Any]:
+        return {"format_version": 99}
 
-    cli = pytest.importorskip("corrobora.correlation.cli")
-    monkeypatch.setattr(cli, "_main", old_format)
+    api = pytest.importorskip("corrobora.correlation.api")
+    monkeypatch.setattr(api, "corroborate_case", other_format)
 
     result = runner.run(module.SUMMARY, tmp_path, {"window": 30})
     assert result["status"] == "error"
@@ -126,26 +127,36 @@ def test_unsupported_format_version_is_an_error(
 
 
 def test_real_corrobora_on_empty_folder(tmp_path: Path) -> None:
-    # Needs a Corrobora with JSON output (corrobora.correlation.json_report).
-    pytest.importorskip("corrobora.correlation.json_report")
+    pytest.importorskip("corrobora.correlation.api")
     result = runner.run(module.SUMMARY, tmp_path, {"window": 30})
     assert result["status"] == "ok"
     assert result["rows"] == []
     assert "No program-execution evidence was found in the examined sources." in result["warnings"]
 
 
-def test_corrobora_without_json_output_is_an_error_not_a_crash(
+def test_corrobora_without_api_is_an_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    import sys
-
-    def argparse_exit(argv: list[str]) -> int:
-        print("corrobora-corroborate: error: unrecognized arguments: --format json", file=sys.stderr)
-        raise SystemExit(2)
-
-    cli = pytest.importorskip("corrobora.correlation.cli")
-    monkeypatch.setattr(cli, "_main", argparse_exit)
+    # A None entry in sys.modules makes the import fail, as with a
+    # Corrobora older than its public API.
+    monkeypatch.setitem(sys.modules, "corrobora.correlation.api", None)
 
     result = runner.run(module.SUMMARY, tmp_path, {"window": 30})
     assert result["status"] == "error"
-    assert "unrecognized arguments: --format json" in result["error"]["message"]
+    assert "has no corrobora.correlation.api" in result["error"]["message"]
+
+
+def test_real_corrobora_window_reaches_corrobora(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    api = pytest.importorskip("corrobora.correlation.api")
+    seen: list[Any] = []
+
+    def spy(case: Any, window: Any) -> dict[str, Any]:
+        seen.append((case, window))
+        loaded: dict[str, Any] = json.loads(_FIXTURE.read_text(encoding="utf-8"))
+        return loaded
+
+    monkeypatch.setattr(api, "corroborate_case", spy)
+    runner.run(module.SUMMARY, tmp_path, {"window": 45})
+    assert seen == [(tmp_path, timedelta(seconds=45))]

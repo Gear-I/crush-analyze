@@ -11,9 +11,12 @@ Two modules over one Corrobora run:
 
 Corrobora (https://github.com/Gear-I/Corrobora) is an optional
 dependency: both modules are registered only when it is installed. They
-use only Corrobora's documented JSON output (``corrobora-corroborate
---format json``, ``format_version`` 1), not its internals. Corrobora runs
-in-process, as Crush's frozen build has no separate Python to start.
+call its public API, ``corrobora.correlation.api.corroborate_case``,
+which returns the documented JSON document of ``corrobora-corroborate
+--format json`` (``format_version`` 1) as Python data, and use nothing
+else from Corrobora. It runs in-process, as Crush's frozen build has no
+separate Python to start, and it doesn't print, exit, or configure
+logging.
 
 Corrobora needs a correlation window and deliberately has no default for
 it, since there is no validated value; the analyst supplies it as the
@@ -26,10 +29,8 @@ Corrobora's explanations say so.
 
 from __future__ import annotations
 
-import contextlib
 import importlib.util
-import io
-import json
+from datetime import timedelta
 from typing import Any
 
 from ..context import Context
@@ -69,38 +70,26 @@ def available() -> bool:
 
 
 def _corroborate(context: Context) -> dict[str, Any]:
-    """Run Corrobora on the input folder and return its JSON document."""
-    # Optional dependency, imported only when a module actually runs.
-    from corrobora.correlation import cli as corrobora_cli  # type: ignore[import-untyped,import-not-found,unused-ignore]
+    """Run Corrobora on the input folder and return its JSON document.
 
-    argv = [
-        str(context.input_path),
-        "--window",
-        str(context.parameters["window"]),
-        "--relative-paths",
-        "--format",
-        "json",
-    ]
-    captured = io.StringIO()
-    errors = io.StringIO()
+    Raises:
+        RuntimeError: If the installed Corrobora has no public API (it is
+            older than the pinned commit) or returns another
+            ``format_version``. Corrobora's own errors (a folder it can't
+            load) propagate; the runner turns any of them into an
+            ``error`` result.
+    """
     try:
-        with contextlib.redirect_stdout(captured), contextlib.redirect_stderr(errors):
-            # PROTOTYPE: _main is Corrobora's CLI entry point; a public
-            # function returning the document would be cleaner.
-            exit_code = corrobora_cli._main(argv)
-    except SystemExit as exc:
-        # argparse exits on arguments it doesn't know, e.g. --format json
-        # on a Corrobora older than 0.4.0. SystemExit is not an Exception,
-        # so it would otherwise end the whole run without a result.
-        message = errors.getvalue().strip().splitlines()
-        detail = message[-1] if message else f"exit code {exc.code}"
+        # Optional dependency, imported only when a module actually runs.
+        from corrobora.correlation.api import corroborate_case  # type: ignore[import-untyped,import-not-found,unused-ignore]
+    except ImportError:
         raise RuntimeError(
-            f"the installed Corrobora rejected its arguments ({detail}); "
-            "JSON output needs a Corrobora version with --format json"
+            "the installed Corrobora has no corrobora.correlation.api; "
+            "install the version pinned in crush-analyze's 'corrobora' extra"
         ) from None
-    if exit_code != 0:
-        raise RuntimeError(f"Corrobora could not load the input folder (exit code {exit_code})")
-    document: dict[str, Any] = json.loads(captured.getvalue())
+
+    window = timedelta(seconds=context.parameters["window"])
+    document: dict[str, Any] = corroborate_case(context.input_path, window)
     version = document.get("format_version")
     if version != _FORMAT_VERSION:
         raise RuntimeError(f"unsupported Corrobora JSON format_version {version!r}")
