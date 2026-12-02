@@ -74,7 +74,7 @@ def _corroborate(context: Context) -> dict[str, Any]:
 
     Raises:
         RuntimeError: If the installed Corrobora has no public API (it is
-            older than the pinned commit) or returns another
+            older than 0.4.0) or returns another
             ``format_version``. Corrobora's own errors (a folder it can't
             load) propagate; the runner turns any of them into an
             ``error`` result.
