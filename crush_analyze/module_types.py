@@ -6,6 +6,7 @@ from typing import Any
 
 from .context import Context
 from .contract import Column
+from .parameters import Parameter
 
 
 @dataclass
@@ -46,7 +47,7 @@ class ModuleInfo:
     """`platform` is "ios" | "android" for a vendored LEAPP-family module,
     set from its vendored/leapp/<platform>/ subdirectory -- "generic" for a
     platform-agnostic module (e.g. the stub), and "windows" for the
-    Corrobora module.
+    Corrobora modules.
 
     `source` is None for the stub module (there is no upstream commit to
     pin to)."""
@@ -59,3 +60,5 @@ class ModuleInfo:
     requires: list[str] = field(default_factory=list)
     platform: str = "generic"
     source: SourceInfo | None = None
+    # Values the analyst supplies per run (see parameters.py).
+    parameters: list[Parameter] = field(default_factory=list)

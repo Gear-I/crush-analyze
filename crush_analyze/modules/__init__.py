@@ -4,7 +4,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from . import corrobora_findings, stub
+from . import corrobora_execution, corrobora_findings, stub
 from ..leapp_compat.loader import LeappModuleLoadError, load_leapp_module_file
 from ..module_types import ModuleInfo, SourceInfo
 
@@ -77,7 +77,12 @@ for _info in _load_vendored_modules():
 # Native modules backed by an optional installed package (the extra of the
 # same name in pyproject.toml) are registered only when it is installed.
 if corrobora_findings.available():
-    _MODULES[corrobora_findings.FINDINGS.id] = corrobora_findings.FINDINGS
+    for _info in (
+        corrobora_findings.FINDINGS,
+        corrobora_execution.SUMMARY,
+        corrobora_execution.EVIDENCE,
+    ):
+        _MODULES[_info.id] = _info
 
 
 def list_modules() -> list[dict[str, object]]:
@@ -90,6 +95,7 @@ def list_modules() -> list[dict[str, object]]:
             "module_version": module.module_version,
             "requires": module.requires,
             "paths": module.paths,
+            "parameters": [parameter.to_dict() for parameter in module.parameters],
         }
         for module in _MODULES.values()
     ]
