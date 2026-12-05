@@ -29,11 +29,13 @@ dependencies = [
 # PROTOTYPE: Windows program-execution corroboration
 # (crush_analyze/modules/corrobora_execution.py). Its modules are only
 # registered when Corrobora is installed. Pinned by commit (like Crush pins
-# crush-analyze) to the v0.4.0 release, the first with its public API
-# (corrobora.correlation.api). Corrobora's core needs python-evtx,
-# python-registry and libscca-python (PyQt5 is its own optional "gui" extra).
+# crush-analyze) to Corrobora's main after 0.4.0: the first commit with
+# corrobora.correlation.api.analyze_case, used by corrobora_findings. Move to
+# the next release's commit once it is out. Corrobora's core needs
+# python-evtx, python-registry and libscca-python (PyQt5 is its own
+# optional "gui" extra).
 corrobora = [
-    "corrobora @ git+https://github.com/Gear-I/Corrobora@565cef04291dc487f1b3c49080efabfb05ae23e7",  # v0.4.0
+    "corrobora @ git+https://github.com/Gear-I/Corrobora@af12f48a249e27df8c54f8ab8f730c52ccde2ae5",
 ]
 dev = [
     "pytest>=8.0",

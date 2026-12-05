@@ -4,7 +4,7 @@ import sys
 import tomllib
 from pathlib import Path
 
-from . import corrobora_execution, stub
+from . import corrobora_execution, corrobora_findings, stub
 from ..leapp_compat.loader import LeappModuleLoadError, load_leapp_module_file
 from ..module_types import ModuleInfo, SourceInfo
 
@@ -77,7 +77,11 @@ for _info in _load_vendored_modules():
 # PROTOTYPE: native modules backed by an optional installed package are
 # registered only when that package is installed.
 if corrobora_execution.available():
-    for _info in (corrobora_execution.SUMMARY, corrobora_execution.EVIDENCE):
+    for _info in (
+        corrobora_execution.SUMMARY,
+        corrobora_execution.EVIDENCE,
+        corrobora_findings.FINDINGS,
+    ):
         _MODULES[_info.id] = _info
 
 
