@@ -71,7 +71,7 @@ def _analyze(context: Context) -> dict[str, Any]:
 
     Raises:
         RuntimeError: If the installed Corrobora has no ``analyze_case``
-            (it is older than the pinned commit) or returns another report
+            (it is older than 0.5.0) or returns another report
             or ``format_version``. Corrobora's own errors (a folder it
             can't load) propagate; the runner turns any of them into an
             ``error`` result.
