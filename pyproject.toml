@@ -26,6 +26,14 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Windows artifact-consistency findings (crush_analyze/modules/corrobora_findings.py),
+# registered only when Corrobora is installed. Pinned by commit, like Crush pins
+# crush-analyze: the first commit with corrobora.correlation.api.analyze_case
+# (after Corrobora 0.4.0). Corrobora's core needs python-evtx, python-registry
+# and libscca-python, all with prebuilt wheels for Windows, macOS and Linux.
+corrobora = [
+    "corrobora @ git+https://github.com/Gear-I/Corrobora@af12f48a249e27df8c54f8ab8f730c52ccde2ae5",
+]
 dev = [
     "pytest>=8.0",
     "ruff>=0.4",
